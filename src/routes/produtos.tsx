@@ -8,6 +8,7 @@ import { brl, SELOS, seloPorPreco } from "@/lib/cgs-data";
 import { supabase } from "@/integrations/supabase/client";
 import { cgsKeys, getErrorMessage, useLojas, useProdutos } from "@/lib/cgs-db";
 import { Button } from "@/components/ui/button";
+import { EstoqueCard } from "@/components/cgs/estoque-card";
 
 export const Route = createFileRoute("/produtos")({
   head: () => ({
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/produtos")({
       { name: "description", content: "Cadastro de produtos de perfumaria com leitor de código de barras e selo calculado automaticamente pelo preço." },
       { property: "og:title", content: "Produtos · PROJETO 7 CORES – CGS" },
       { property: "og:description", content: "Cadastro de produtos com leitor de código de barras e selo automático." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Produtos,
@@ -325,6 +328,8 @@ function Produtos() {
           </div>
         )}
       </SectionCard>
+
+      <EstoqueCard />
 
       <SectionCard titulo="Faixas de preço e pontuação">
 

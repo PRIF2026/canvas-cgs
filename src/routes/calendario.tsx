@@ -2,14 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader, SectionCard } from "@/components/cgs/ui-bits";
 import { brl, SORTEIOS, VALORES_DIA_PADRAO } from "@/lib/cgs-data";
+import { EXEMPLO_JANEIRO_2027 } from "@/lib/calendario-exemplo";
 
 export const Route = createFileRoute("/calendario")({
+  validateSearch: (search: Record<string, unknown>): { periodo?: string } => ({
+    ...(typeof search["periodo"] === "string" ? { periodo: search["periodo"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Calendário · PROJETO 7 CORES – CGS" },
       { name: "description", content: "Calendário de prêmios por dia do mês, com valores configuráveis, cartelas premiadas e valor distribuído." },
       { property: "og:title", content: "Calendário · PROJETO 7 CORES – CGS" },
       { property: "og:description", content: "Valores de prêmio por dia do mês, configuráveis pelo administrador." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Calendario,
@@ -18,14 +24,20 @@ export const Route = createFileRoute("/calendario")({
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 function Calendario() {
-  const [mes, setMes] = useState(8);
-  const [ano] = useState(2026);
-  const [valores, setValores] = useState<Record<number, number>>({ ...VALORES_DIA_PADRAO });
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const periodo = search.periodo && /^(2026-(0[1-9]|1[0-2])|2027-01)$/.test(search.periodo) ? search.periodo : "2027-01";
+  const ano = Number(periodo.slice(0, 4));
+  const mes = Number(periodo.slice(5)) - 1;
+  const exemplo = periodo === "2027-01";
+  const [edicoes, setEdicoes] = useState<Record<string, Record<number, number>>>({});
+  const valores = edicoes[periodo] ?? (exemplo ? EXEMPLO_JANEIRO_2027 : VALORES_DIA_PADRAO);
   const [edit, setEdit] = useState<number | null>(null);
 
   const total = new Date(ano, mes + 1, 0).getDate();
   const dias = Array.from({ length: total }, (_, i) => i + 1);
-  const premiadosPorDia = (d: number) => SORTEIOS.filter((s) => s.numero === d).reduce((a, s) => a + s.ganhadores, 0);
+  const referencia = `${String(mes + 1).padStart(2, "0")}/${ano}`;
+  const premiadosPorDia = (d: number) => SORTEIOS.filter((s) => s.numero === d && s.mesReferencia === referencia).reduce((a, s) => a + s.ganhadores, 0);
   const distribuido = dias.reduce((a, d) => a + (premiadosPorDia(d) > 0 ? (valores[d] ?? 0) : 0), 0);
 
   return (
@@ -34,11 +46,20 @@ function Calendario() {
         titulo="Calendário de prêmios"
         descricao="Cada dia do mês possui um valor em dinheiro configurável pelo painel administrativo."
         acoes={
-          <select value={mes} onChange={(e) => setMes(Number(e.target.value))} className="rounded-lg border border-input bg-background px-3 py-2 text-sm">
-            {MESES.map((m, i) => <option key={m} value={i}>{m}/{ano}</option>)}
+          <select aria-label="Mês do calendário" value={periodo} onChange={(e) => { setEdit(null); void navigate({ search: { periodo: e.target.value } }); }} className="rounded-lg border border-input bg-background px-3 py-2 text-sm">
+            <option value="2027-01">Janeiro/2027 · Exemplo</option>
+            {MESES.map((m, i) => <option key={m} value={`2026-${String(i + 1).padStart(2, "0")}`}>{m}/2026</option>)}
           </select>
         }
       />
+
+      {exemplo ? (
+        <SectionCard titulo="Exemplo · Janeiro de 2027">
+          <p className="text-sm text-foreground">Valor apurado de <strong>{brl(30000)}</strong> dividido pelos 31 dias de janeiro.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Dias 1 a 6: R$ 967,75 por dia. Dias 7 a 31: R$ 967,74 por dia. A diferença de um centavo mantém o total exato de R$ 30.000,00.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Simulação: não registra sorteios nem pagamentos. Alterações nos valores são apenas para visualização e não são salvas.</p>
+        </SectionCard>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <SectionCard titulo="Total programado"><p className="font-display text-2xl font-bold">{brl(dias.reduce((a, d) => a + (valores[d] ?? 0), 0))}</p></SectionCard>
@@ -66,7 +87,7 @@ function Calendario() {
                       autoFocus
                       type="number"
                       defaultValue={valores[d]}
-                      onBlur={(e) => { setValores({ ...valores, [d]: Number(e.target.value) || 0 }); setEdit(null); }}
+                      onBlur={(e) => { setEdicoes((prev) => ({ ...prev, [periodo]: { ...valores, [d]: Number(e.target.value) || 0 } })); setEdit(null); }}
                       className="w-full rounded border border-input bg-background px-1.5 py-1 text-xs"
                     />
                   ) : (

@@ -10,6 +10,8 @@ export const Route = createFileRoute("/receita")({
       { name: "description", content: "10% das vendas diárias de perfumaria destinadas ao prêmio do mesmo dia do mês posterior, somando todas as filiais." },
       { property: "og:title", content: "Fonte de Receita · PROJETO 7 CORES – CGS" },
       { property: "og:description", content: "Apuração de 10% das vendas de perfumaria destinadas aos prêmios." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Receita,
@@ -25,6 +27,7 @@ function Receita() {
   return (
     <>
       <PageHeader titulo="Fonte de receita" descricao="Regra: 10% de todas as vendas de perfumaria do dia formam o prêmio do mesmo dia do mês posterior." />
+      <p className="-mt-4 text-sm text-muted-foreground">Para Supermercados e outros o valor é calculado de acordo com a receita bruta apurada por dia indo de 0,3 % a 1,0 %</p>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Vendas de perfumaria" valor={brl(totalVendas)} detalhe="últimos 7 dias · todas as filiais" accent={6} />

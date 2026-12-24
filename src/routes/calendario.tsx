@@ -56,7 +56,7 @@ function Calendario() {
       {exemplo ? (
         <SectionCard titulo="Exemplo · Janeiro de 2027">
           <p className="text-sm text-foreground">Valor apurado de <strong>{brl(30000)}</strong> dividido pelos 31 dias de janeiro.</p>
-          <p className="mt-2 text-sm text-muted-foreground">Dias 1 a 6: R$ 967,75 por dia. Dias 7 a 31: R$ 967,74 por dia. A diferença de um centavo mantém o total exato de R$ 30.000,00.</p>
+          <p className="mt-2 text-sm text-muted-foreground">31 valores diferentes em ordem aleatória: alguns acima de R$ 2.000,00, outros abaixo de R$ 1.000,00 e outros abaixo de R$ 500,00. Nenhum valor se repete, e a soma é R$ 30.000,00.</p>
           <p className="mt-2 text-xs text-muted-foreground">Simulação: não registra sorteios nem pagamentos. Alterações nos valores são apenas para visualização e não são salvas.</p>
         </SectionCard>
       ) : null}

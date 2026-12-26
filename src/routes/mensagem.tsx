@@ -1,16 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MessageSquare, Send } from "lucide-react";
 import { PageHeader, SectionCard } from "@/components/cgs/ui-bits";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { useClientes, getErrorMessage } from "@/lib/cgs-db";
-import { registroMensagem, type DestinoMensagem, type Mensagem } from "@/lib/mensagens";
+import { historicoMensagens, prefixoDestinatario, registroMensagem, type DestinoMensagem, type Mensagem } from "@/lib/mensagens";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/mensagem")({
+  validateSearch: (search: Record<string, unknown>): { historico?: string; pessoa?: string; pagina?: number } => ({
+    ...(typeof search["historico"] === "string" ? { historico: search["historico"] } : {}),
+    ...(typeof search["pessoa"] === "string" ? { pessoa: search["pessoa"] } : {}),
+    ...(typeof search["pagina"] === "number" && Number.isFinite(search["pagina"]) ? { pagina: search["pagina"] } : {}),
+  }),
   head: () => ({ meta: [
     { title: "Mensagem · CGS" },
     { name: "description", content: "Mensagens para um cliente ou todos os clientes no Cartela Digital." },
@@ -25,6 +30,7 @@ export const Route = createFileRoute("/mensagem")({
 type Envio = { destino: DestinoMensagem; mensagem: Mensagem; destinatario: string };
 
 function TelaMensagem() {
+  const queryClient = useQueryClient();
   const clientesQuery = useClientes();
   const clientes = clientesQuery.data ?? [];
   const [tipo, setTipo] = useState<"pessoa" | "todos">("pessoa");
@@ -47,6 +53,7 @@ function TelaMensagem() {
       if (!data) throw new Error("Não foi possível salvar a mensagem.");
     },
     onSuccess: (_, envio) => {
+      void queryClient.invalidateQueries({ queryKey: ["cgs", "historico-mensagens"] });
       setUltimoEnvio(`Mensagem disponibilizada para: ${envio.destinatario}.`);
       setConfirmacao(null); setTitulo(""); setTexto("");
       toast.success("Mensagem disponibilizada no Cartela Digital.");
@@ -104,6 +111,7 @@ function TelaMensagem() {
     <SectionCard titulo="Prévia da mensagem">
       <div className="flex items-start gap-3"><MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" /><div className="min-w-0"><h3 className="break-words font-semibold">{titulo.trim() || "Título da mensagem"}</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{texto.trim() || "O texto que você escrever aparecerá aqui."}</p></div></div>
     </SectionCard>
+    <HistoricoMensagens clientes={clientes} carregandoClientes={clientesQuery.isLoading} erroClientes={!!clientesQuery.error} />
     <AlertDialog open={!!confirmacao} onOpenChange={(open) => { if (!open && !enviar.isPending) setConfirmacao(null); }}>
       <AlertDialogContent>
         <AlertDialogHeader><AlertDialogTitle>Confirmar envio da mensagem?</AlertDialogTitle><AlertDialogDescription>Destinatário: {confirmacao?.destinatario}. A mensagem ficará disponível no Cartela Digital.</AlertDialogDescription></AlertDialogHeader>
@@ -112,4 +120,61 @@ function TelaMensagem() {
       </AlertDialogContent>
     </AlertDialog>
   </>;
+}
+
+function HistoricoMensagens({ clientes, carregandoClientes, erroClientes }: { clientes: { id: string; nome: string; associado: string | null; carteira: string | null }[]; carregandoClientes: boolean; erroClientes: boolean }) {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const tipo = search.historico === "pessoa" ? "pessoa" : "todos";
+  const pessoa = clientes.find((cliente) => cliente.id === search.pessoa);
+  const pagina = Math.max(1, Math.floor(search.pagina ?? 1));
+  const destino: DestinoMensagem | null = tipo === "todos" ? { tipo: "todos" } : pessoa ? { tipo: "pessoa", clienteId: pessoa.id } : null;
+  const historico = useQuery({
+    queryKey: ["cgs", "historico-mensagens", tipo, tipo === "pessoa" ? pessoa?.id : "", pagina],
+    enabled: !!destino,
+    queryFn: async () => {
+      if (!destino) return { mensagens: [], proxima: false };
+      const { data, error } = await supabase.from("configuracoes").select("chave, valor")
+        .like("chave", `${prefixoDestinatario(destino)}%`).order("chave", { ascending: false })
+        .range((pagina - 1) * 20, pagina * 20);
+      if (error) throw error;
+      return { mensagens: historicoMensagens((data ?? []).slice(0, 20), destino), proxima: (data?.length ?? 0) > 20 };
+    },
+  });
+  const campo = "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
+  return <SectionCard titulo="Histórico de mensagens enviadas" acao={<Button variant="outline" size="sm" disabled={!destino || historico.isFetching} onClick={() => void historico.refetch()}>Atualizar histórico</Button>}>
+    <div role="group" aria-label="Filtros do histórico" className="grid gap-4 sm:grid-cols-2">
+      <label className="block text-sm font-medium">Consultar mensagens
+        <select className={campo} value={tipo} onChange={(e) => void navigate({ search: { historico: e.target.value }, replace: true })}>
+          <option value="todos">Todos</option><option value="pessoa">Por pessoa</option>
+        </select>
+      </label>
+      {tipo === "pessoa" && <label className="block text-sm font-medium">Pessoa do histórico
+        <select className={campo} disabled={carregandoClientes || erroClientes} value={pessoa?.id ?? ""} onChange={(e) => void navigate({ search: { historico: tipo, ...(e.target.value ? { pessoa: e.target.value } : {}) }, replace: true })}>
+          <option value="">Selecione um cliente</option>
+          {clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome} · Associado: {cliente.associado ?? "—"} · Carteira: {cliente.carteira ?? "—"}</option>)}
+        </select>
+      </label>}
+    </div>
+    <p className="mt-3 text-sm text-muted-foreground">{tipo === "todos" ? "Somente mensagens enviadas para todos os clientes." : "Somente mensagens enviadas individualmente para a pessoa selecionada."}</p>
+    <div className="mt-4 space-y-3" aria-live="polite">
+      {tipo === "pessoa" && erroClientes ? <p role="alert" className="text-sm">Não foi possível carregar os clientes para consultar o histórico.</p>
+        : !destino ? <p className="text-sm text-muted-foreground">{carregandoClientes ? "Carregando clientes..." : "Selecione uma pessoa para consultar as mensagens enviadas."}</p>
+        : historico.isPending ? <p role="status" className="text-sm">Carregando histórico...</p>
+        : historico.error ? <div role="alert" className="text-sm"><p>Não foi possível carregar o histórico.</p><Button className="mt-2" variant="outline" onClick={() => void historico.refetch()}>Tentar novamente</Button></div>
+        : <>
+          {historico.data?.mensagens.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma mensagem enviada {tipo === "todos" ? "para todos os clientes" : "para esta pessoa"} nesta página.</p>}
+          {historico.data?.mensagens.map((mensagem) => <article key={mensagem.id} className="min-w-0 rounded-lg border border-border p-4">
+            <p className="text-xs text-muted-foreground">Destinatário: {tipo === "todos" ? "Todos os clientes cadastrados" : pessoa?.nome} · <time dateTime={mensagem.data}>{new Date(mensagem.data).toLocaleString("pt-BR")}</time></p>
+            <h3 className="mt-2 break-words font-semibold">{mensagem.titulo}</h3>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm">{mensagem.texto}</p>
+          </article>)}
+          <div className="flex items-center justify-between gap-3">
+            <Button variant="outline" disabled={pagina === 1} onClick={() => void navigate({ search: (prev) => ({ ...prev, pagina: pagina - 1 }), replace: true })}>Anterior</Button>
+            <span className="text-sm text-muted-foreground">Página {pagina}</span>
+            <Button variant="outline" disabled={!historico.data?.proxima} onClick={() => void navigate({ search: (prev) => ({ ...prev, pagina: pagina + 1 }), replace: true })}>Próxima</Button>
+          </div>
+        </>}
+    </div>
+  </SectionCard>;
 }

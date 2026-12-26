@@ -24,6 +24,20 @@ export function registroMensagem(destino: DestinoMensagem, mensagem: Mensagem) {
   };
 }
 
+/** Histórico de envios do destino exato, sem misturar avisos gerais com individuais. */
+export function historicoMensagens(registros: { chave: string; valor: string }[], destino: DestinoMensagem) {
+  const prefixo = prefixoDestinatario(destino);
+  const mensagens = new Map<string, Mensagem>();
+  for (const registro of registros) {
+    if (!registro.chave.startsWith(prefixo)) continue;
+    try {
+      const resultado = mensagemSchema.safeParse(JSON.parse(registro.valor));
+      if (resultado.success) mensagens.set(resultado.data.id, resultado.data);
+    } catch { /* Ignora registros inválidos no histórico. */ }
+  }
+  return [...mensagens.values()].sort((a, b) => b.data.localeCompare(a.data));
+}
+
 /** Só devolve mensagens de todos ou do cliente identificado pela consulta. */
 export function mensagensDoCliente(registros: { chave: string; valor: string }[], clienteId: string) {
   const prefixos = [prefixoDestinatario({ tipo: "todos" }), prefixoDestinatario({ tipo: "pessoa", clienteId })];

@@ -1,5 +1,8 @@
 # Tarefas
 
+- [x] Adicionar histórico abaixo da prévia, com filtros por pessoa ou todos e atualização após envio.
+- [x] Conferir histórico, filtros e paginação com testes e navegador com respostas simuladas.
+
 - [x] Adicionar o card Estoque abaixo de Editar produto, com busca, quantidade, data e filial.
 - [x] Conferir cálculos e fluxo no navegador com respostas simuladas, incluindo busca, adição, diminuição, data e filial.
 - [ ] Validar gravação com acesso real ao CGS (aguarda uma sessão autenticada disponível; não foi possível obtê-la neste ambiente).

@@ -10,6 +10,14 @@ export const mensagemSchema = z.object({
 export type Mensagem = z.infer<typeof mensagemSchema>;
 export type DestinoMensagem = { tipo: "todos" } | { tipo: "pessoa"; clienteId: string };
 
+export function clienteCorrespondeBuscaMensagem(cliente: { nome: string; associado: string | null; carteira: string | null; cpf: string | null }, busca: string) {
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const campos = [cliente.nome, cliente.associado ?? "", cliente.carteira ?? "", cliente.cpf ?? ""];
+  if (campos.some((campo) => campo.toLocaleLowerCase("pt-BR").includes(termo))) return true;
+  const cpfBuscado = termo.replace(/\D/g, "");
+  return /^[\d.\-\s]+$/.test(termo) && cpfBuscado.length > 0 && (cliente.cpf ?? "").replace(/\D/g, "").includes(cpfBuscado);
+}
+
 export function prefixoDestinatario(destino: DestinoMensagem) {
   if (destino.tipo === "todos") return `${PREFIXO_MENSAGEM}todos:`;
   const id = z.string().uuid().parse(destino.clienteId);

@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { historicoMensagens, mensagensDoCliente, registroMensagem } from "./mensagens";
+import { clienteCorrespondeBuscaMensagem, historicoMensagens, mensagensDoCliente, registroMensagem } from "./mensagens";
 
 const cliente = "11111111-1111-4111-8111-111111111111";
 const outro = "22222222-2222-4222-8222-222222222222";
 const mensagem = { id: "33333333-3333-4333-8333-333333333333", titulo: "Aviso", texto: "Confira sua cartela.", data: "2026-12-26T12:00:00.000Z" };
 
 describe("mensagens destinadas ao Cartela Digital", () => {
+  it("busca clientes por CPF com ou sem pontuação", () => {
+    const pessoa = { nome: "Ana", associado: "AS-1", carteira: "CGS-1", cpf: "123.456.789-01" };
+    expect(clienteCorrespondeBuscaMensagem(pessoa, "12345678901")).toBe(true);
+    expect(clienteCorrespondeBuscaMensagem({ ...pessoa, cpf: "12345678901" }, "123.456.789-01")).toBe(true);
+    expect(clienteCorrespondeBuscaMensagem(pessoa, "99999999999")).toBe(false);
+    expect(clienteCorrespondeBuscaMensagem({ ...pessoa, cpf: null }, "12345678901")).toBe(false);
+  });
+  it("mantém a busca por nome, associado e número da cartela", () => {
+    const pessoa = { nome: "Ana Teste", associado: "AS-1", carteira: "CGS-1", cpf: null };
+    for (const busca of ["ana", "AS-1", "CGS-1", ""]) expect(clienteCorrespondeBuscaMensagem(pessoa, busca)).toBe(true);
+    expect(clienteCorrespondeBuscaMensagem(pessoa, "Bruno")).toBe(false);
+  });
   it("consulta o histórico de uma pessoa sem incluir mensagens gerais ou de outra pessoa", () => {
     const registros = [registroMensagem({ tipo: "todos" }, mensagem), registroMensagem({ tipo: "pessoa", clienteId: cliente }, mensagem), registroMensagem({ tipo: "pessoa", clienteId: outro }, { ...mensagem, titulo: "Outro" })];
     expect(historicoMensagens(registros, { tipo: "pessoa", clienteId: cliente })).toEqual([mensagem]);

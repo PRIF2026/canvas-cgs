@@ -7,7 +7,7 @@ import { PageHeader, SectionCard } from "@/components/cgs/ui-bits";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { useClientes, getErrorMessage } from "@/lib/cgs-db";
-import { historicoMensagens, prefixoDestinatario, registroMensagem, type DestinoMensagem, type Mensagem } from "@/lib/mensagens";
+import { clienteCorrespondeBuscaMensagem, historicoMensagens, prefixoDestinatario, registroMensagem, type DestinoMensagem, type Mensagem } from "@/lib/mensagens";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/mensagem")({
@@ -41,8 +41,7 @@ function TelaMensagem() {
   const [confirmacao, setConfirmacao] = useState<Envio | null>(null);
   const [ultimoEnvio, setUltimoEnvio] = useState("");
   const selecionado = clientes.find((c) => c.id === clienteId);
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  const lista = clientes.filter((c) => `${c.nome} ${c.associado ?? ""} ${c.carteira ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo));
+  const lista = clientes.filter((c) => clienteCorrespondeBuscaMensagem(c, busca));
   const destinatario = tipo === "todos" ? "Todos os clientes cadastrados" : selecionado?.nome ?? "Nenhum cliente selecionado";
   const podeEnviar = !clientesQuery.isLoading && !clientesQuery.error && clientes.length > 0 && titulo.trim() !== "" && texto.trim() !== "" && (tipo === "todos" || !!selecionado);
   const enviar = useMutation({
@@ -87,12 +86,12 @@ function TelaMensagem() {
             : tipo === "todos" ? <p className="mt-4 text-sm text-muted-foreground">A mensagem ficará disponível para todos os clientes no Cartela Digital.</p>
             : <div className="mt-4 space-y-3">
               <label className="block text-sm font-medium">Buscar cliente
-                <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, número de associado ou carteira" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+                <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, CPF, número de associado ou cartela" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
               </label>
               <div className="max-h-80 space-y-2 overflow-y-auto" role="group" aria-label="Clientes disponíveis">
                 {lista.map((c) => <label key={c.id} className={`flex items-start gap-3 rounded-lg border p-3 text-sm ${clienteId === c.id ? "border-primary bg-muted" : "border-border"}`}>
                   <input type="radio" name="cliente" aria-label={c.nome} checked={clienteId === c.id} onChange={() => setClienteId(c.id)} className="mt-1 shrink-0" />
-                  <span className="min-w-0"><span className="block break-words font-semibold">{c.nome}</span><span className="text-xs text-muted-foreground">Associado: {c.associado ?? "—"} · Carteira: {c.carteira ?? "—"}</span></span>
+                  <span className="min-w-0"><span className="block break-words font-semibold">{c.nome}</span><span className="text-xs text-muted-foreground">Associado: {c.associado ?? "—"} · Cartela: {c.carteira ?? "—"}</span></span>
                 </label>)}
                 {lista.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cliente encontrado.</p>}
               </div>
@@ -152,7 +151,7 @@ function HistoricoMensagens({ clientes, carregandoClientes, erroClientes }: { cl
       {tipo === "pessoa" && <label className="block text-sm font-medium">Pessoa do histórico
         <select className={campo} disabled={carregandoClientes || erroClientes} value={pessoa?.id ?? ""} onChange={(e) => void navigate({ search: { historico: tipo, ...(e.target.value ? { pessoa: e.target.value } : {}) }, replace: true })}>
           <option value="">Selecione um cliente</option>
-          {clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome} · Associado: {cliente.associado ?? "—"} · Carteira: {cliente.carteira ?? "—"}</option>)}
+          {clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome} · Associado: {cliente.associado ?? "—"} · Cartela: {cliente.carteira ?? "—"}</option>)}
         </select>
       </label>}
     </div>

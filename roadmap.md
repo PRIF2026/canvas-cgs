@@ -10,3 +10,5 @@
 - [x] Disponibilizar as mensagens na consulta já usada pelo Cartela Digital, no formato confirmado no outro aplicativo.
 - [x] Conferir seleção, confirmação e gravação no navegador com respostas simuladas; testar isolamento de destinatários e formato da consulta.
 - [ ] Conferir uma entrega real no Cartela Digital (aguarda publicação e envio autorizado a um cliente real).
+- [x] Remover o card Prévia da mensagem da tela Mensagem.
+- [x] Conferir a tela Mensagem no navegador sem o card de prévia.

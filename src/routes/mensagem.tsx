@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MessageSquare, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { PageHeader, SectionCard } from "@/components/cgs/ui-bits";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
@@ -107,9 +107,6 @@ function TelaMensagem() {
         </form>
       </SectionCard>
     </div>
-    <SectionCard titulo="Prévia da mensagem">
-      <div className="flex items-start gap-3"><MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" /><div className="min-w-0"><h3 className="break-words font-semibold">{titulo.trim() || "Título da mensagem"}</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{texto.trim() || "O texto que você escrever aparecerá aqui."}</p></div></div>
-    </SectionCard>
     <HistoricoMensagens clientes={clientes} carregandoClientes={clientesQuery.isLoading} erroClientes={!!clientesQuery.error} />
     <AlertDialog open={!!confirmacao} onOpenChange={(open) => { if (!open && !enviar.isPending) setConfirmacao(null); }}>
       <AlertDialogContent>

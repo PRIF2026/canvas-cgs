@@ -17,6 +17,8 @@ export const Route = createFileRoute("/clientes")({
       { name: "description", content: "Cadastro de clientes, carteira programada, pontos acumulados e histórico de compras e sorteios." },
       { property: "og:title", content: "Clientes · PROJETO 7 CORES – CGS" },
       { property: "og:description", content: "Carteira programada, pontos e histórico de cada cliente." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Clientes,
@@ -175,7 +177,7 @@ function Clientes() {
             ["email", "E-mail", "email"],
             ["nascimento", "Data de nascimento", "date"],
             ["endereco", "Endereço", "text"],
-            ["carteira", "Número da carteira", "text"],
+            ["carteira", "Número da cartela", "text"],
           ] as const)).map(([k, label, tipo]) => (
             <label key={k} className="block text-xs text-muted-foreground">
               {label}

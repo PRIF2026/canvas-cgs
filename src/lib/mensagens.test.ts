@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { clienteCorrespondeBuscaMensagem, historicoMensagens, mensagensDoCliente, registroMensagem } from "./mensagens";
+import { clienteCorrespondeBuscaMensagem, historicoMensagens, mensagensDoCliente, registroMensagem, registroExclusaoMensagem } from "./mensagens";
 
 const cliente = "11111111-1111-4111-8111-111111111111";
 const outro = "22222222-2222-4222-8222-222222222222";
 const mensagem = { id: "33333333-3333-4333-8333-333333333333", titulo: "Aviso", texto: "Confira sua cartela.", data: "2026-12-26T12:00:00.000Z" };
 
 describe("mensagens destinadas ao Cartela Digital", () => {
+  it("não reenvia mensagem geral excluída por um cliente, mas continua enviando aos outros", () => {
+    const registros = [registroMensagem({ tipo: "todos" }, mensagem)];
+    const exclusoes = [registroExclusaoMensagem(cliente, mensagem.id, "2026-12-26T13:00:00.000Z")];
+    expect(mensagensDoCliente(registros, cliente, exclusoes)).toEqual([]);
+    expect(mensagensDoCliente(registros, outro, exclusoes)).toEqual([{ ...mensagem, lida: false }]);
+    expect(historicoMensagens(registros, { tipo: "todos" })).toEqual([mensagem]);
+  });
+  it("mantém o envio individual no histórico e permite novas mensagens após uma exclusão", () => {
+    const nova = { ...mensagem, id: "44444444-4444-4444-8444-444444444444" };
+    const destino = { tipo: "pessoa", clienteId: cliente } as const;
+    const registros = [registroMensagem(destino, mensagem), registroMensagem(destino, nova)];
+    const exclusao = registroExclusaoMensagem(cliente, mensagem.id, "2026-12-26T13:00:00.000Z");
+    expect(JSON.parse(exclusao.valor)).toEqual({ clienteId: cliente, mensagemId: mensagem.id, excluidaEm: "2026-12-26T13:00:00.000Z" });
+    expect(mensagensDoCliente(registros, cliente, [exclusao]).map((m) => m.id)).toEqual([nova.id]);
+    expect(historicoMensagens(registros, destino)).toHaveLength(2);
+    expect(registroExclusaoMensagem(cliente, mensagem.id, "2026-12-27T13:00:00.000Z").chave).toBe(exclusao.chave);
+  });
   it("busca clientes por CPF com ou sem pontuação", () => {
     const pessoa = { nome: "Ana", associado: "AS-1", carteira: "CGS-1", cpf: "123.456.789-01" };
     expect(clienteCorrespondeBuscaMensagem(pessoa, "12345678901")).toBe(true);

@@ -1,8 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { acessoCartelaSchema, clienteConfere, montarCartela, PREFIXO_FOTO } from "@/lib/cartela-publica";
-import { mensagensDoCliente, prefixoDestinatario } from "@/lib/mensagens";
+import { chaveExclusaoMensagem, mensagensDoCliente, prefixoDestinatario, registroExclusaoMensagem } from "@/lib/mensagens";
+
+const pedidoSchema = acessoCartelaSchema.extend({
+  acao: z.enum(["consultar", "excluir_mensagem"]).optional(),
+  mensagem_id: z.string().uuid().optional(),
+}).refine((pedido) => pedido.acao !== "excluir_mensagem" || !!pedido.mensagem_id, {
+  message: "Informe a mensagem a excluir.", path: ["mensagem_id"],
+});
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -49,7 +57,7 @@ export const Route = createFileRoute("/api/public/cartela")({
         } catch {
           return responder({ error: "Envie telefone e CPF." }, 400);
         }
-        const acesso = acessoCartelaSchema.safeParse(corpo);
+        const acesso = pedidoSchema.safeParse(corpo);
         if (!acesso.success) {
           return responder({ error: acesso.error.issues[0]?.message ?? "Telefone ou CPF inválido." }, 400);
         }
@@ -75,6 +83,24 @@ export const Route = createFileRoute("/api/public/cartela")({
 
         const encontrado = candidatos.find((c) => clienteConfere(c, acesso.data));
         if (!encontrado) return responder({ error: "Associado não encontrado." }, 404);
+
+        if (acesso.data.acao === "excluir_mensagem" && acesso.data.mensagem_id) {
+          const mensagemId = acesso.data.mensagem_id;
+          // O cliente vem do telefone + CPF verificados, nunca de um ID enviado pelo chamador.
+          const destinos = [{ tipo: "todos" } as const, { tipo: "pessoa", clienteId: encontrado.id } as const];
+          const registros = await Promise.all(destinos.map((destino) => supabase.from("configuracoes")
+            .select("chave, valor").like("chave", `${prefixoDestinatario(destino)}%:${mensagemId}`).limit(1)));
+          if (registros.some((registro) => registro.error)) return responder({ error: "Não foi possível consultar a mensagem." }, 500);
+          if (!mensagensDoCliente(registros.flatMap((registro) => registro.data ?? []), encontrado.id).some((mensagem) => mensagem.id === mensagemId)) {
+            return responder({ error: "Mensagem não encontrada." }, 404);
+          }
+          const { error } = await supabase.from("configuracoes").upsert(
+            registroExclusaoMensagem(encontrado.id, mensagemId, new Date().toISOString()),
+            { onConflict: "chave", ignoreDuplicates: true },
+          );
+          if (error) return responder({ error: "Não foi possível registrar a exclusão. Tente novamente." }, 500);
+          return responder({ ok: true, mensagem_id: mensagemId });
+        }
 
         const [cliente, selos, foto, vendas, sorteios] = await Promise.all([
           supabase
@@ -112,9 +138,16 @@ export const Route = createFileRoute("/api/public/cartela")({
         ]);
         const erroMensagens = mensagens.some((m) => m.error);
         if (erroMensagens) console.error("CGS integração: não foi possível consultar mensagens");
+        const disponiveis = mensagensDoCliente(mensagens.flatMap((m) => m.data ?? []), encontrado.id);
+        const exclusoes = disponiveis.length > 0 && !erroMensagens
+          ? await supabase.from("configuracoes").select("chave")
+            .in("chave", disponiveis.map((mensagem) => chaveExclusaoMensagem(encontrado.id, mensagem.id)))
+          : { data: [], error: null };
+        // Se a leitura das exclusões falhar, não reenviar mensagens que possam ter sido excluídas.
+        if (exclusoes.error) console.error("CGS integração: não foi possível consultar exclusões de mensagens");
         return responder({
           ...montarCartela(cliente.data, selos.data ?? [], foto.data?.valor, vendas.data ?? [], sorteios.data ?? []),
-          mensagens: erroMensagens ? null : mensagensDoCliente(mensagens.flatMap((m) => m.data ?? []), encontrado.id),
+          mensagens: erroMensagens || exclusoes.error ? null : mensagensDoCliente(mensagens.flatMap((m) => m.data ?? []), encontrado.id, exclusoes.data ?? []),
         });
       },
     },

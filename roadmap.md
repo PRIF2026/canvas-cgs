@@ -12,3 +12,7 @@
 - [ ] Conferir uma entrega real no Cartela Digital (aguarda publicação e envio autorizado a um cliente real).
 - [x] Remover o card Prévia da mensagem da tela Mensagem.
 - [x] Conferir a tela Mensagem no navegador sem o card de prévia.
+
+- [x] Registrar exclusões individuais e impedir novo envio sem apagar o histórico.
+- [x] Testar exclusões, isolamento entre clientes e preservação do histórico com dados simulados (18 testes passaram).
+- [ ] Conectar o botão de excluir do Cartela Digital ao aviso para o CGS (aguarda alteração no outro projeto).

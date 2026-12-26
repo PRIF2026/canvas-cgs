@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Package, Users, ShoppingCart, Grid3x3, Dices,
-  CalendarDays, Trophy, PiggyBank, FileBarChart, Settings, Menu, X, Bell, LogOut,
+  CalendarDays, Trophy, PiggyBank, FileBarChart, Settings, Menu, X, Bell, LogOut, MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +20,7 @@ const NAV = [
   { to: "/premios", label: "Prêmios", icon: Trophy },
   { to: "/receita", label: "Fonte de Receita", icon: PiggyBank },
   { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
+  { to: "/mensagem", label: "Mensagem", icon: MessageSquare },
   { to: "/administracao", label: "Administração", icon: Settings },
 ] as const;
 

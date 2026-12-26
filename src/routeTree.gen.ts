@@ -15,6 +15,7 @@ import { Route as BingoRouteImport } from './routes/bingo'
 import { Route as CalendarioRouteImport } from './routes/calendario'
 import { Route as CartelasRouteImport } from './routes/cartelas'
 import { Route as ClientesRouteImport } from './routes/clientes'
+import { Route as MensagemRouteImport } from './routes/mensagem'
 import { Route as PremiosRouteImport } from './routes/premios'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as ReceitaRouteImport } from './routes/receita'
@@ -50,6 +51,11 @@ const CartelasRoute = CartelasRouteImport.update({
 const ClientesRoute = ClientesRouteImport.update({
   id: '/clientes',
   path: '/clientes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MensagemRoute = MensagemRouteImport.update({
+  id: '/mensagem',
+  path: '/mensagem',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PremiosRoute = PremiosRouteImport.update({
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/calendario': typeof CalendarioRoute
   '/cartelas': typeof CartelasRoute
   '/clientes': typeof ClientesRoute
+  '/mensagem': typeof MensagemRoute
   '/premios': typeof PremiosRoute
   '/produtos': typeof ProdutosRoute
   '/receita': typeof ReceitaRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/calendario': typeof CalendarioRoute
   '/cartelas': typeof CartelasRoute
   '/clientes': typeof ClientesRoute
+  '/mensagem': typeof MensagemRoute
   '/premios': typeof PremiosRoute
   '/produtos': typeof ProdutosRoute
   '/receita': typeof ReceitaRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/calendario': typeof CalendarioRoute
   '/cartelas': typeof CartelasRoute
   '/clientes': typeof ClientesRoute
+  '/mensagem': typeof MensagemRoute
   '/premios': typeof PremiosRoute
   '/produtos': typeof ProdutosRoute
   '/receita': typeof ReceitaRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/cartelas'
     | '/clientes'
+    | '/mensagem'
     | '/premios'
     | '/produtos'
     | '/receita'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/cartelas'
     | '/clientes'
+    | '/mensagem'
     | '/premios'
     | '/produtos'
     | '/receita'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/cartelas'
     | '/clientes'
+    | '/mensagem'
     | '/premios'
     | '/produtos'
     | '/receita'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   CalendarioRoute: typeof CalendarioRoute
   CartelasRoute: typeof CartelasRoute
   ClientesRoute: typeof ClientesRoute
+  MensagemRoute: typeof MensagemRoute
   PremiosRoute: typeof PremiosRoute
   ProdutosRoute: typeof ProdutosRoute
   ReceitaRoute: typeof ReceitaRoute
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/clientes'
       fullPath: '/clientes'
       preLoaderRoute: typeof ClientesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mensagem': {
+      id: '/mensagem'
+      path: '/mensagem'
+      fullPath: '/mensagem'
+      preLoaderRoute: typeof MensagemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/premios': {
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarioRoute: CalendarioRoute,
   CartelasRoute: CartelasRoute,
   ClientesRoute: ClientesRoute,
+  MensagemRoute: MensagemRoute,
   PremiosRoute: PremiosRoute,
   ProdutosRoute: ProdutosRoute,
   ReceitaRoute: ReceitaRoute,

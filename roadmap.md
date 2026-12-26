@@ -3,3 +3,7 @@
 - [x] Adicionar o card Estoque abaixo de Editar produto, com busca, quantidade, data e filial.
 - [x] Conferir cálculos e fluxo no navegador com respostas simuladas, incluindo busca, adição, diminuição, data e filial.
 - [ ] Validar gravação com acesso real ao CGS (aguarda uma sessão autenticada disponível; não foi possível obtê-la neste ambiente).
+- [x] Adicionar Mensagem ao menu, com seleção individual ou de todos os clientes e confirmação de envio.
+- [x] Disponibilizar as mensagens na consulta já usada pelo Cartela Digital, no formato confirmado no outro aplicativo.
+- [x] Conferir seleção, confirmação e gravação no navegador com respostas simuladas; testar isolamento de destinatários e formato da consulta.
+- [ ] Conferir uma entrega real no Cartela Digital (aguarda publicação e envio autorizado a um cliente real).

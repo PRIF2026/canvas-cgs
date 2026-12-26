@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { acessoCartelaSchema, clienteConfere, montarCartela, PREFIXO_FOTO } from "@/lib/cartela-publica";
+import { mensagensDoCliente, prefixoDestinatario } from "@/lib/mensagens";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -101,9 +102,20 @@ export const Route = createFileRoute("/api/public/cartela")({
           return responder({ error: "Não foi possível consultar o CGS." }, 500);
         }
 
-        return responder(
-          montarCartela(cliente.data, selos.data ?? [], foto.data?.valor, vendas.data ?? [], sorteios.data ?? []),
-        );
+        // Busca somente as mensagens gerais e as do cliente já identificado.
+        // Duas consultas limitadas, depois das anteriores, mantêm a leitura pequena.
+        const mensagens = await Promise.all([
+          supabase.from("configuracoes").select("chave, valor")
+            .like("chave", `${prefixoDestinatario({ tipo: "todos" })}%`).order("chave", { ascending: false }).limit(50),
+          supabase.from("configuracoes").select("chave, valor")
+            .like("chave", `${prefixoDestinatario({ tipo: "pessoa", clienteId: encontrado.id })}%`).order("chave", { ascending: false }).limit(50),
+        ]);
+        const erroMensagens = mensagens.some((m) => m.error);
+        if (erroMensagens) console.error("CGS integração: não foi possível consultar mensagens");
+        return responder({
+          ...montarCartela(cliente.data, selos.data ?? [], foto.data?.valor, vendas.data ?? [], sorteios.data ?? []),
+          mensagens: erroMensagens ? null : mensagensDoCliente(mensagens.flatMap((m) => m.data ?? []), encontrado.id),
+        });
       },
     },
   },
